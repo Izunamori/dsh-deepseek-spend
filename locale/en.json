@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "title": "DeepSeek spend",
+    "description": "Shows DeepSeek API spend in rubles for this chat, under every answer, and for the day, week, and month, plus the remaining account balance."
+  },
+  "badge": {
+    "title": "DeepSeek spend",
+    "chat": "This chat",
+    "allChats": "All chats",
+    "today": "Today",
+    "week": "7 days",
+    "month": "30 days",
+    "tokens": "tokens",
+    "tokensShort": "tok.",
+    "balance": "Balance left",
+    "bonus": "bonus",
+    "signedOut": "Sign in to see the balance",
+    "balanceUnavailable": "Balance unavailable",
+    "rate": "Rate",
+    "updated": "updated",
+    "loading": "Calculating…",
+    "perAnswer": "DeepSeek spend for this answer",
+    "summary": "Summary",
+    "peakAria": "DeepSeek peak and off-peak hours",
+    "peakTitle": "DeepSeek peak hours",
+    "peakWeekdays": "Mon–Fri",
+    "peakDaily": "Every day",
+    "peakBeijing": "Beijing, UTC+8",
+    "peakLocal": "your time",
+    "peakNowPeak": "Now: peak hours",
+    "peakNowOff": "Now: off-peak",
+    "peakUntilPeak": "Until peak hours",
+    "peakUntilOff": "Until off-peak hours",
+    "peakDiscount": "Peak hours bill at the full rate; off-peak is 50% cheaper.",
+    "peakHoliday": "Chinese public holidays are not modelled.",
+    "unitDay": "d",
+    "unitHour": "h",
+    "unitMinute": "min",
+    "lessMinute": "less than a minute",
+    "open": "Show DeepSeek spend and balance"
+  }
+}

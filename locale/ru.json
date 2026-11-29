@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "title": "Траты DeepSeek",
+    "description": "Показывает расход DeepSeek API в рублях за этот чат, под каждым ответом и за день, неделю и месяц, а также остаток на балансе."
+  },
+  "badge": {
+    "title": "Траты DeepSeek",
+    "chat": "Этот чат",
+    "allChats": "Все чаты",
+    "today": "Сегодня",
+    "week": "Неделя",
+    "month": "Месяц",
+    "tokens": "токенов",
+    "tokensShort": "ток.",
+    "balance": "Остаток",
+    "bonus": "бонус",
+    "signedOut": "Войдите, чтобы видеть баланс",
+    "balanceUnavailable": "Баланс недоступен",
+    "rate": "Курс",
+    "updated": "обновлено",
+    "loading": "Считаю…",
+    "perAnswer": "Расход DeepSeek за этот ответ",
+    "summary": "Summary",
+    "peakAria": "Пиковые и непиковые часы DeepSeek",
+    "peakTitle": "Пиковые часы DeepSeek",
+    "peakWeekdays": "Пн–Пт",
+    "peakDaily": "Каждый день",
+    "peakBeijing": "Пекин, UTC+8",
+    "peakLocal": "у вас",
+    "peakNowPeak": "Сейчас: пиковые часы",
+    "peakNowOff": "Сейчас: непиковые часы",
+    "peakUntilPeak": "До пиковых",
+    "peakUntilOff": "До непиковых",
+    "peakDiscount": "В пиковые часы — полная цена, в непиковые — на 50% дешевле.",
+    "peakHoliday": "Праздники КНР не учитываются.",
+    "unitDay": "д",
+    "unitHour": "ч",
+    "unitMinute": "мин",
+    "lessMinute": "меньше минуты",
+    "open": "Показать траты DeepSeek и баланс"
+  }
+}
