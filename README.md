@@ -1,77 +1,77 @@
 # DeepSeek spend (`@local/deepseek-spend`)
 
-A DeepSeek Harness Web UI plugin that shows DeepSeek API spend in rubles:
+Плагин для веб-интерфейса DeepSeek Harness, который показывает расходы на DeepSeek API в рублях:
 
-- **Composer dock pill** — total DeepSeek spend of the current chat, **including every subagent it spawned**, refreshed after every assistant message. Styled exactly like the two shipped statistic pills next to it (`13px - 1px` secondary size, tertiary label colour, tabular numerals, no native `title` tooltip).
-- **Hover / focus popup** — the chat breakdown plus **day / 7 days / 30 days** totals across all locally recorded chats, each with rubles **and** token counts, the remaining DeepSeek Platform wallet balance converted to rubles, and the current USD→RUB / CNY→RUB rate. The chat rows are `All This chat` (chat **and** its subagents), then — only when subagents actually spent something — `This chat` (this chat alone) and `Subagents` (the child Sessions' share), so the three figures always add up; no row is duplicated when the chat has no subagents. Both popups are anchored by their **bottom edge** on one shared line above the dock (the gap does not depend on the content height), so the cost card and the peak-hours card sit at exactly the same level and the card flips below the dock only when the viewport is too short.
-- **Peak/off-peak dot** — a small indicator left of the pill: **green** while the current time bills off-peak, **red** while it bills at the peak rate. Hovering (or focusing) it opens a themed card with the peak windows in Beijing time and in the viewer's time zone, the current tier, and the live countdown to the next switch ("until peak hours" / "until off-peak hours"). Native `title` tooltips are not used anywhere in the plugin.
-- **Per-answer row** — one `Summary · ₽ · tokens · steps · model` line under each **finished answer**, summing every model step of that turn. It appears only after the turn ends, so it always sits under the answer and never under an intermediate reasoning step.
-- **Per-step row** — each reasoning/process step keeps its own `₽ · tokens` line inside the foldable process area: expand the process to see where the money of that answer went.
+- **Пилюля в доке композера** — суммарный расход DeepSeek по текущему чату, **включая всех запущенных им субагентов**, обновляется после каждого ответа ассистента. Оформлена точно как две соседние штатные статистические пилюли (вторичный размер `13px - 1px`, цвет третичной метки, табличные цифры, без нативного тултипа `title`).
+- **Попап по наведению / фокусу** — разбивка по чату плюс итоги за **день / 7 дней / 30 дней** по всем локально записанным чатам, везде рубли **и** количество токенов, остаток на кошельке DeepSeek Platform в рублях и текущий курс USD→RUB / CNY→RUB. Строки чата — `All This chat` (чат **и** его субагенты), затем, только если субагенты действительно что-то потратили, `This chat` (только этот чат) и `Subagents` (доля дочерних сессий), так что три цифры всегда сходятся; если субагентов нет, строка не дублируется. Оба попапа выровнены **нижним краем** по одной общей линии над доком (отступ не зависит от высоты содержимого), поэтому карточка расходов и карточка peak hours стоят ровно на одном уровне, а под док карточка раскрывается только при слишком низком окне.
+- **Индикатор peak/off-peak** — маленький индикатор слева от пилюли: **зелёный**, пока текущее время тарифицируется как off-peak, **красный**, пока действует тариф peak. При наведении (или фокусе) открывается карточка в теме плагина: окна peak по пекинскому времени и по часовому поясу зрителя, текущий тариф и живой обратный отсчёт до следующего переключения («until peak hours» / «until off-peak hours»). Нативные тултипы `title` в плагине не используются нигде.
+- **Строка под ответом** — одна строка `Summary · ₽ · tokens · steps · model` под каждым **завершённым ответом**, суммирующая все шаги модели этого хода. Появляется только после завершения хода, поэтому всегда стоит под ответом и никогда — под промежуточным шагом рассуждения.
+- **Строка шага** — каждый шаг рассуждения/процесса сохраняет свою строку `₽ · tokens` внутри сворачиваемой области процесса: разверните процесс, чтобы увидеть, на что ушли деньги этого ответа.
 
-## Preview
+## Превью
 
-| Spend popup | Peak-hours popup |
+| Попап расходов | Попап peak hours |
 | --- | --- |
-| ![DeepSeek spend popup: chat and period totals, wallet balance and exchange rate](https://i.ibb.co/tPCDsJpw/image.png) | ![DeepSeek peak-hours popup: peak windows, current tier and countdown to the next switch](https://i.ibb.co/zWBtKJmf/image.png) |
+| ![Попап расходов DeepSeek: итоги по чату и за периоды, баланс кошелька и курс](https://i.ibb.co/tPCDsJpw/image.png) | ![Попап peak hours DeepSeek: окна peak, текущий тариф и обратный отсчёт до переключения](https://i.ibb.co/zWBtKJmf/image.png) |
 
-## Install
+## Установка
 
-The plugin is a normal profile bundle: a host half (`index.js`) plus a static client bundle (`client.js`), inserted into the Web profile by `cordis.patch.yml`.
+Плагин — обычный bundle профиля: host-часть (`index.js`) и статический клиентский bundle (`client.js`), подключаемые к профилю Web через `cordis.patch.yml`.
 
-1. Clone the checkout somewhere stable, e.g. `~/dsh-deepseek-spend`.
-2. In the Web profile's `package.json` (`~/.dsh/profiles/web/package.json`) register it twice — as a dependency and as a bundle:
+1. Склонируйте репозиторий в постоянное место, например `~/dsh-deepseek-spend`.
+2. В `package.json` профиля Web (`~/.dsh/profiles/web/package.json`) зарегистрируйте плагин дважды — как зависимость и как bundle:
    ```json
    {
      "dependencies": { "@local/deepseek-spend": "link:/home/<you>/dsh-deepseek-spend" },
      "dsh": { "profile": { "bundles": ["…", "@local/deepseek-spend"] } }
    }
    ```
-3. Restart the Harness (the host half adds a Session projection and the `/deepseek-spend/summary` route) and reload the Web page (the client bundle is served statically).
+3. Перезапустите Harness (host-часть добавляет проекцию Session и маршрут `/deepseek-spend/summary`) и перезагрузите веб-страницу (клиентский bundle отдаётся статически).
 
-The plugin reads the local Session corpus under `~/.dsh/sessions`, the CBR rate feed and the DeepSeek Platform wallet through `ctx.deepseekAccount`; it never writes credentials or Session events. It needs no configuration keys.
+Плагин читает локальный корпус сессий в `~/.dsh/sessions`, фид курсов ЦБ РФ и кошелёк DeepSeek Platform через `ctx.deepseekAccount`; он никогда не записывает учётные данные или события сессий. Ключи конфигурации не требуются.
 
-## How it works
+## Как это работает
 
-| Half | File | Responsibility |
+| Часть | Файл | Ответственность |
 | --- | --- | --- |
-| Host | `index.js` | Prices every `assistant/message` usage record, owns the `deepseekSpend` Session projection, walks the `subagentCatalog` of the current Session to fold child Sessions, scans the local Session corpus for period totals, serves `/deepseek-spend/summary`, caches the CBR exchange rate and the Platform balance. |
-| Client | `client.js` | Static browser bundle: composer-dock badge with the peak/off-peak dot and its portaled hover card, the cost popup, two Chat node Definitions/renderers (per answer, per step), locale dictionaries, theme-token CSS. |
-| Patch | `cordis.patch.yml` | Inserts the host row into the profile. |
+| Host | `index.js` | Считает стоимость каждой записи usage в `assistant/message`, владеет проекцией Session `deepseekSpend`, обходит `subagentCatalog` текущей сессии и сворачивает дочерние сессии, сканирует локальный корпус сессий для итогов за периоды, отдаёт `/deepseek-spend/summary`, кэширует курс ЦБ и баланс Platform. |
+| Client | `client.js` | Статический браузерный bundle: бейдж в доке композера с индикатором peak/off-peak и его портал-карточкой по наведению, попап расходов, два определения/рендерера узла Chat (для ответа и для шага), словари локалей, CSS на токенах темы. |
+| Patch | `cordis.patch.yml` | Вставляет host-строку в профиль. |
 
-Data flow:
+Поток данных:
 
-1. The host projection `deepseekSpend` folds committed `assistant/message` events and `turn/end` markers. Its wire view carries `{ rub, tokens, responses, bySeq, turns, rate, schedule }`:
-   - `bySeq` is keyed `"turn:step"` and holds that step's rubles — the per-step row reads it.
-   - `turns` is keyed `"<turn>"` and holds `{ rub, tokens, steps, lastStep, ended, model }` — the per-answer row reads it and renders only when `ended` is true.
-   - `schedule` is `{ peakWindowsUtc: [[1,4],[6,10]], weekdaysOnly: true }` — the same constant the pricer uses, so the dot cannot disagree with the tier actually billed. The `/deepseek-spend/summary` payload carries it too; the client falls back to the same default until the first projection frame.
-2. The projection is driven by the framework's change feed, so the pill, the popup's chat row and the answer rows update **without polling** as soon as an answer commits.
-3. Day/week/month totals cannot be derived from one Session log, so they come from the exact Host route `/deepseek-spend/summary?sessionId=…`. The client re-fetches it whenever the projection changes (after each answer), on hover, and every 60 s. The host scans the session corpus at most once per 120 s and overlays the live session's current log.
-4. **Subagents**: a child Session records its parent in its header and the parent lists it in the `subagentCatalog` projection. The route walks that catalog (recursively, bounded by depth 6 / 200 child Sessions), folds each child's log, and returns `sessionTotal = own + subagents` plus a per-child breakdown. The badge adds the subagent share to the live projection value, so the chat figure is the money actually spent on this chat.
+1. Host-проекция `deepseekSpend` сворачивает зафиксированные события `assistant/message` и маркеры `turn/end`. Её wire-представление несёт `{ rub, tokens, responses, bySeq, turns, rate, schedule }`:
+   - `bySeq` с ключом `"turn:step"` хранит рубли этого шага — из него читает строка шага.
+   - `turns` с ключом `"<turn>"` хранит `{ rub, tokens, steps, lastStep, ended, model }` — из него читает строка ответа, и она рендерится только когда `ended` равно true.
+   - `schedule` — это `{ peakWindowsUtc: [[1,4],[6,10]], weekdaysOnly: true }`, та же константа, что использует прайсер, поэтому индикатор не может разойтись с реально тарифицируемым периодом. Payload `/deepseek-spend/summary` тоже несёт её; клиент использует это же значение по умолчанию до первого кадра проекции.
+2. Проекцию двигает фид изменений фреймворка, поэтому пилюля, строка чата в попапе и строки ответов обновляются **без опроса** сразу после коммита ответа.
+3. Итоги за день/неделю/месяц нельзя вывести из одного лога сессии, поэтому они берутся с точного маршрута хоста `/deepseek-spend/summary?sessionId=…`. Клиент перезапрашивает его при любом изменении проекции (после каждого ответа), при наведении и каждые 60 с. Хост сканирует корпус сессий не чаще раза в 120 с и кладёт поверх актуальный лог живой сессии.
+4. **Субагенты**: дочерняя сессия записывает родителя в свой заголовок, а родитель перечисляет её в проекции `subagentCatalog`. Маршрут обходит этот каталог (рекурсивно, с ограничением глубины 6 / 200 дочерних сессий), сворачивает лог каждого ребёнка и возвращает `sessionTotal = own + subagents` вместе с разбивкой по детям. Бейдж добавляет долю субагентов к живому значению проекции, поэтому цифра чата — это деньги, реально потраченные на этот чат.
 
-## Pricing
+## Тарифы
 
-USD per 1M tokens, from the DeepSeek API pricing page (peak/off-peak):
+USD за 1 млн токенов, по странице тарифов DeepSeek API (peak/off-peak):
 
-| model | cache hit (off/peak) | cache miss (off/peak) | output (off/peak) |
+| модель | попадание в кэш (off/peak) | промах кэша (off/peak) | вывод (off/peak) |
 | --- | --- | --- | --- |
 | `deepseek-flash` | 0.003 / 0.006 | 0.15 / 0.30 | 0.60 / 1.20 |
 | `deepseek-v4-pro` | 0.022 / 0.044 | 0.66 / 1.32 | 1.98 / 3.96 |
 
-- Peak = Mon–Fri **01:00–04:00** and **06:00–10:00 UTC** (= 09:00–12:00 and 14:00–18:00 Beijing, i.e. weekday business hours); everything else is off-peak at exactly half. The composer-dock dot reads these windows from `schedule` in the projection, so the indicator and the billed tier cannot drift apart; it is evaluated live in the browser (the card counts down every second while open).
-- Legacy ids (`deepseek-chat`, `deepseek-reasoner`, `deepseek-v4-flash*`) map to the flash row; an unknown DeepSeek id falls back to flash pricing; non-DeepSeek providers are ignored entirely.
-- Chinese public holidays are not modelled (they bill at off-peak), so holiday traffic is slightly over-estimated.
-- Prices live in the `PRICES` constant at the top of `index.js`.
+- Peak = пн–пт **01:00–04:00** и **06:00–10:00 UTC** (= 09:00–12:00 и 14:00–18:00 по Пекину, т.е. рабочие часы будних дней); всё остальное — off-peak ровно вдвое дешевле. Индикатор в доке композера берёт эти окна из `schedule` в проекции, поэтому индикатор и тарифицируемый период не могут разойтись; он вычисляется вживую в браузере (открытая карточка тикает каждую секунду).
+- Устаревшие id (`deepseek-chat`, `deepseek-reasoner`, `deepseek-v4-flash*`) маппятся на строку flash; неизвестный id DeepSeek получает тариф flash; провайдеры, отличные от DeepSeek, игнорируются полностью.
+- Государственные праздники Китая не моделируются (в них действует off-peak), поэтому праздничный трафик немного завышается.
+- Цены лежат в константе `PRICES` в начале `index.js`.
 
-## Exchange rate and balance
+## Курс валют и баланс
 
-- Rates: `https://www.cbr-xml-daily.ru/daily_json.js` (`Valute.USD.Value`, `Valute.CNY.Value`, divided by `Nominal`), fallback `https://open.er-api.com/v6/latest/USD` (`rates.RUB`, `rates.RUB / rates.CNY`), cached for 6 h, with `82.27 ₽/$` and `11.60 ₽/¥` fallbacks.
-- Balance: `ctx.deepseekAccount.getBalance()` (the account provider owns the Platform call), cached 30 s, wallets kept in their own currency (`CN¥`/`$`) and converted with the current rates. Signed-out accounts render "Войдите, чтобы видеть баланс". Granted/bonus balance is reported separately from the topped-up balance.
-- Both are only read — the plugin never writes credentials, settings, or Session events.
+- Курсы: `https://www.cbr-xml-daily.ru/daily_json.js` (`Valute.USD.Value`, `Valute.CNY.Value`, делённые на `Nominal`), запасной источник `https://open.er-api.com/v6/latest/USD` (`rates.RUB`, `rates.RUB / rates.CNY`), кэш на 6 ч, резервные значения `82.27 ₽/$` и `11.60 ₽/¥`.
+- Баланс: `ctx.deepseekAccount.getBalance()` (вызов Platform выполняет аккаунт-провайдер), кэш 30 с, кошельки хранятся в своей валюте (`CN¥`/`$`) и конвертируются по текущим курсам. Для неавторизованного аккаунта выводится «Войдите, чтобы видеть баланс». Начисленный/бонусный баланс показывается отдельно от пополненного.
+- И то и другое только читается — плагин никогда не пишет учётные данные, настройки или события сессий.
 
-## Limitations
+## Ограничения
 
-- Only locally recorded Session logs are aggregated; spend from another machine or the Platform web chat is not included.
-- Forked Sessions inherit their parent's log prefix; inherited events are skipped so shared history is not counted twice.
-- Period totals come from the local session corpus and are at most 120 s stale; the live chat is overlaid fresh on every request. The subagent breakdown is re-read at most once per 15 s.
-- Per-answer rubles for very old turns fall out of the projection's bounded maps (last 400 turns / 800 steps) and then render tokens only.
-- A turn is shown only after its `turn/end` marker commits; an aborted turn keeps its partial cost once it ends.
+- Агрегируются только локально записанные логи сессий; расходы с другой машины или из веб-чата Platform не учитываются.
+- Форкнутые сессии наследуют префикс лога родителя; унаследованные события пропускаются, чтобы общая история не считалась дважды.
+- Итоги за периоды берутся из локального корпуса сессий и могут устаревать максимум на 120 с; живой чат накладывается свежим при каждом запросе. Разбивка по субагентам перечитывается не чаще раза в 15 с.
+- Рубли под очень старыми ходами выпадают из ограниченных карт проекции (последние 400 ходов / 800 шагов), и тогда выводится только количество токенов.
+- Ход показывается только после коммита его маркера `turn/end`; прерванный ход сохраняет частичную стоимость после завершения.
