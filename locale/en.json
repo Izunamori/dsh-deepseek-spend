@@ -6,6 +6,7 @@
   "badge": {
     "title": "DeepSeek spend",
     "chat": "This chat",
+    "allChat": "All This chat",
     "allChats": "All chats",
     "today": "Today",
     "week": "7 days",
@@ -19,6 +20,8 @@
     "rate": "Rate",
     "updated": "updated",
     "loading": "Calculating…",
+    "subagents": "Subagents",
+    "steps": "steps",
     "perAnswer": "DeepSeek spend for this answer",
     "summary": "Summary",
     "peakAria": "DeepSeek peak and off-peak hours",

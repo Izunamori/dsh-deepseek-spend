@@ -31,6 +31,7 @@ window.__ModuleLoader__.load({
     const EN = {
       'badge.title': 'DeepSeek spend',
       'badge.chat': 'This chat',
+      'badge.allChat': 'All This chat',
       'badge.allChats': 'All chats',
       'badge.today': 'Today',
       'badge.week': '7 days',
@@ -44,7 +45,7 @@ window.__ModuleLoader__.load({
       'badge.rate': 'Rate',
       'badge.updated': 'updated',
       'badge.loading': 'Calculating…',
-      'badge.subagents': 'incl. subagents',
+      'badge.subagents': 'Subagents',
       'badge.steps': 'steps',
       'badge.perAnswer': 'DeepSeek spend for this answer',
       'badge.open': 'Show DeepSeek spend and balance',
@@ -69,6 +70,7 @@ window.__ModuleLoader__.load({
     const RU = {
       'badge.title': 'Траты DeepSeek',
       'badge.chat': 'Этот чат',
+      'badge.allChat': 'Весь этот чат',
       'badge.allChats': 'Все чаты',
       'badge.today': 'Сегодня',
       'badge.week': 'Неделя',
@@ -82,7 +84,7 @@ window.__ModuleLoader__.load({
       'badge.rate': 'Курс',
       'badge.updated': 'обновлено',
       'badge.loading': 'Считаю…',
-      'badge.subagents': 'в т.ч. подагенты',
+      'badge.subagents': 'Подагенты',
       'badge.steps': 'шагов',
       'badge.perAnswer': 'Расход DeepSeek за этот ответ',
       'badge.open': 'Показать траты DeepSeek и баланс',
@@ -296,13 +298,17 @@ window.__ModuleLoader__.load({
         rub = Number(own.rub)
         tokens = own.tokens ? Number(own.tokens.total) : 0
       } else {
-        return { money: '—', tokens: '', subagents: null }
+        return { money: '—', tokens: '', ownMoney: '—', ownTokens: '', subagents: null }
       }
       const subRub = total && Number.isFinite(Number(total.subagentRub)) ? Number(total.subagentRub) : 0
       const subTokens = total && Number.isFinite(Number(total.subagentTokens)) ? Number(total.subagentTokens) : 0
+      const ownRub = Number.isFinite(rub) ? rub : 0
+      const ownTokens = Number.isFinite(tokens) ? tokens : 0
       return {
-        money: formatRub((Number.isFinite(rub) ? rub : 0) + subRub),
-        tokens: formatTokens((Number.isFinite(tokens) ? tokens : 0) + subTokens, t),
+        money: formatRub(ownRub + subRub),
+        tokens: formatTokens(ownTokens + subTokens, t),
+        ownMoney: formatRub(ownRub),
+        ownTokens: formatTokens(ownTokens, t),
         subagents: subRub > 0 || subTokens > 0 ? { rub: subRub, tokens: subTokens } : null,
       }
     }
@@ -515,8 +521,11 @@ window.__ModuleLoader__.load({
       ]
 
       const sessionRow = sessionRowData(summary, spend, t)
-      children.push(DataRow(t('badge.chat'), sessionRow.money, sessionRow.tokens))
+      children.push(DataRow(t('badge.allChat'), sessionRow.money, sessionRow.tokens))
+      // Split the total only when subagents actually spent something: otherwise
+      // "This chat" would repeat the total and "Subagents" would be a zero.
       if (sessionRow.subagents !== null) {
+        children.push(DataRow(t('badge.chat'), sessionRow.ownMoney, sessionRow.ownTokens))
         children.push(DataRow(t('badge.subagents'), formatRub(sessionRow.subagents.rub), formatTokens(sessionRow.subagents.tokens, t)))
       }
 

@@ -6,6 +6,7 @@
   "badge": {
     "title": "Траты DeepSeek",
     "chat": "Этот чат",
+    "allChat": "Весь этот чат",
     "allChats": "Все чаты",
     "today": "Сегодня",
     "week": "Неделя",
@@ -19,6 +20,8 @@
     "rate": "Курс",
     "updated": "обновлено",
     "loading": "Считаю…",
+    "subagents": "Подагенты",
+    "steps": "шагов",
     "perAnswer": "Расход DeepSeek за этот ответ",
     "summary": "Summary",
     "peakAria": "Пиковые и непиковые часы DeepSeek",
