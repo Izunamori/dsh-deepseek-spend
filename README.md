@@ -8,6 +8,12 @@ A DeepSeek Harness Web UI plugin that shows DeepSeek API spend in rubles:
 - **Per-answer row** — one `Summary · ₽ · tokens · steps · model` line under each **finished answer**, summing every model step of that turn. It appears only after the turn ends, so it always sits under the answer and never under an intermediate reasoning step.
 - **Per-step row** — each reasoning/process step keeps its own `₽ · tokens` line inside the foldable process area: expand the process to see where the money of that answer went.
 
+## Preview
+
+| Spend popup | Peak-hours popup |
+| --- | --- |
+| ![DeepSeek spend popup: chat and period totals, wallet balance and exchange rate](https://i.ibb.co/tPCDsJpw/image.png) | ![DeepSeek peak-hours popup: peak windows, current tier and countdown to the next switch](https://i.ibb.co/zWBtKJmf/image.png) |
+
 ## Install
 
 The plugin is a normal profile bundle: a host half (`index.js`) plus a static client bundle (`client.js`), inserted into the Web profile by `cordis.patch.yml`.
