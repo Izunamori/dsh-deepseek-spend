@@ -8,6 +8,22 @@ A DeepSeek Harness Web UI plugin that shows DeepSeek API spend in rubles:
 - **Per-answer row** — one `Summary · ₽ · tokens · steps · model` line under each **finished answer**, summing every model step of that turn. It appears only after the turn ends, so it always sits under the answer and never under an intermediate reasoning step.
 - **Per-step row** — each reasoning/process step keeps its own `₽ · tokens` line inside the foldable process area: expand the process to see where the money of that answer went.
 
+## Install
+
+The plugin is a normal profile bundle: a host half (`index.js`) plus a static client bundle (`client.js`), inserted into the Web profile by `cordis.patch.yml`.
+
+1. Clone the checkout somewhere stable, e.g. `~/dsh-deepseek-spend`.
+2. In the Web profile's `package.json` (`~/.dsh/profiles/web/package.json`) register it twice — as a dependency and as a bundle:
+   ```json
+   {
+     "dependencies": { "@local/deepseek-spend": "link:/home/<you>/dsh-deepseek-spend" },
+     "dsh": { "profile": { "bundles": ["…", "@local/deepseek-spend"] } }
+   }
+   ```
+3. Restart the Harness (the host half adds a Session projection and the `/deepseek-spend/summary` route) and reload the Web page (the client bundle is served statically).
+
+The plugin reads the local Session corpus under `~/.dsh/sessions`, the CBR rate feed and the DeepSeek Platform wallet through `ctx.deepseekAccount`; it never writes credentials or Session events. It needs no configuration keys.
+
 ## How it works
 
 | Half | File | Responsibility |
