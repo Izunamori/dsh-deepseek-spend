@@ -226,6 +226,27 @@ function localDayStart(time) {
   return date.getTime()
 }
 
+/**
+ * Project key of one Session header `cwd`: an absolute directory path with
+ * forward slashes and no trailing separator, so two spellings of the same
+ * project compare equal. `undefined` means the Session recorded no project.
+ */
+function normalizeCwd(cwd) {
+  if (typeof cwd !== 'string') return undefined
+  const slashed = cwd.trim().replace(/\\/g, '/')
+  if (slashed === '') return undefined
+  const trimmed = slashed.replace(/\/+$/, '')
+  return trimmed === '' ? '/' : trimmed
+}
+
+/** Display name of a project directory: its last path segment. */
+function projectName(cwd) {
+  const normalized = normalizeCwd(cwd)
+  if (normalized === undefined) return ''
+  const parts = normalized.split('/')
+  return parts[parts.length - 1] || normalized
+}
+
 function stepKey(turn, step) {
   return `${Number(turn) || 0}:${Number(step) || 0}`
 }
@@ -488,7 +509,12 @@ async function loadCorpus(rctx) {
       if (typeof id !== 'string') continue
       try {
         const snapshot = await sessionQuery.readSession(id)
-        next.set(id, foldEvents(snapshot.events, snapshot.inheritedEventCount, since))
+        next.set(id, {
+          // `fold.usd` sums the whole log, so the same fold also carries the
+          // all-time project total; `byDay` only affects the period buckets.
+          fold: foldEvents(snapshot.events, snapshot.inheritedEventCount, since),
+          cwd: headerCwd(snapshot.header) ?? headerCwd(record.header),
+        })
       } catch (error) {
         corpus.lastError = error instanceof Error ? error.message : String(error)
       }
@@ -526,11 +552,34 @@ function aggregatePeriods(now, liveSessionId, liveFold) {
       if (dayKey === keys.today) addBucket(totals.day, bucket)
     }
   }
-  for (const [id, folded] of corpus.sessions) {
+  for (const [id, entry] of corpus.sessions) {
     if (id === liveSessionId) continue
-    consume(folded)
+    consume(entry.fold)
   }
   if (liveFold !== undefined) consume(liveFold)
+  return totals
+}
+
+/**
+ * All-time spend of every locally recorded Session that belongs to one project
+ * (the `cwd` in its header), subagent Sessions and teammate Sessions included
+ * because they record the same working directory. The live Session replaces its
+ * corpus copy so a chat that is still running is counted exactly once.
+ */
+function aggregateProject(projectCwd, liveSessionId, liveFold) {
+  const totals = { ...emptyBucket(), sessions: 0 }
+  const want = normalizeCwd(projectCwd)
+  if (want === undefined) return totals
+  for (const [id, entry] of corpus.sessions) {
+    if (id === liveSessionId) continue
+    if (entry.cwd !== want) continue
+    addBucket(totals, entry.fold)
+    totals.sessions += 1
+  }
+  if (liveFold !== undefined) {
+    addBucket(totals, liveFold)
+    totals.sessions += 1
+  }
   return totals
 }
 
@@ -559,22 +608,35 @@ function sessionPayload(fold) {
   }
 }
 
-function liveSessionEvents(rctx, sessionId) {
+/** Header cwd of one Session, normalised for equality checks, or undefined. */
+function headerCwd(header) {
+  return normalizeCwd(header && header.cwd)
+}
+
+function liveSessionSource(rctx, sessionId) {
   const sessions = rctx.get('sessions')
   const session = sessions && typeof sessions.get === 'function' ? sessions.get(sessionId) : undefined
   if (session === undefined) return undefined
-  return { events: session.snapshotEvents(), inheritedCount: session.inheritedEventCount }
+  return {
+    events: session.snapshotEvents(),
+    inheritedCount: session.inheritedEventCount,
+    cwd: headerCwd(session.header),
+  }
 }
 
 async function readPersistedSession(rctx, sessionId) {
   const sessionQuery = rctx.get('sessionQuery')
   if (sessionQuery === undefined) return undefined
   const snapshot = await sessionQuery.readSession(sessionId)
-  return { events: snapshot.events, inheritedCount: snapshot.inheritedEventCount }
+  return {
+    events: snapshot.events,
+    inheritedCount: snapshot.inheritedEventCount,
+    cwd: headerCwd(snapshot.header),
+  }
 }
 
 async function readSessionSource(rctx, sessionId) {
-  const live = liveSessionEvents(rctx, sessionId)
+  const live = liveSessionSource(rctx, sessionId)
   if (live !== undefined) return live
   try {
     return await readPersistedSession(rctx, sessionId)
@@ -717,7 +779,7 @@ function sessionIdCandidates(sessionId) {
 /** Resolve the caller's Session id in either the prefixed or the bare form. */
 async function resolveSession(rctx, sessionId) {
   for (const candidate of sessionIdCandidates(sessionId)) {
-    const live = liveSessionEvents(rctx, candidate)
+    const live = liveSessionSource(rctx, candidate)
     if (live !== undefined) return { id: candidate, source: live }
     try {
       const persisted = await readPersistedSession(rctx, candidate)
@@ -734,6 +796,7 @@ async function summaryPayload(rctx, sessionId) {
   const since = windowStart(now)
   let sessionFold
   let sessionError = null
+  let sessionCwd
   let canonicalId = typeof sessionId === 'string' ? sessionId : ''
   if (typeof sessionId === 'string' && sessionId !== '') {
     try {
@@ -741,6 +804,7 @@ async function summaryPayload(rctx, sessionId) {
       if (resolved !== undefined) {
         canonicalId = resolved.id
         sessionFold = foldEvents(resolved.source.events, resolved.source.inheritedCount, since)
+        sessionCwd = normalizeCwd(resolved.source.cwd)
       } else {
         sessionError = 'session not found'
       }
@@ -773,10 +837,29 @@ async function summaryPayload(rctx, sessionId) {
     }
   }
   let periods = null
+  let project = null
   let corpusError = null
   try {
     await ensureCorpus(rctx)
-    periods = aggregatePeriods(now, sessionId, sessionFold)
+    // The canonical id picks the corpus spelling, so a bare id still replaces
+    // its own corpus copy instead of being counted twice.
+    periods = aggregatePeriods(now, canonicalId, sessionFold)
+    // A live Session always carries a header, but the stored copy is the more
+    // trustworthy source for `cwd`; fall back to it when the live one is bare.
+    let projectCwd = sessionCwd
+    if (projectCwd === undefined && canonicalId !== '') {
+      const stored = corpus.sessions.get(canonicalId)
+      projectCwd = stored === undefined ? undefined : stored.cwd
+    }
+    if (projectCwd !== undefined) {
+      const totals = aggregateProject(projectCwd, canonicalId, sessionFold)
+      project = {
+        cwd: projectCwd,
+        name: projectName(projectCwd),
+        sessions: totals.sessions,
+        ...bucketPayload(totals),
+      }
+    }
   } catch (error) {
     corpusError = error instanceof Error ? error.message : String(error)
   }
@@ -798,6 +881,7 @@ async function summaryPayload(rctx, sessionId) {
       periods === null
         ? null
         : { day: bucketPayload(periods.day), week: bucketPayload(periods.week), month: bucketPayload(periods.month) },
+    project,
     corpusError,
     balance: balance === null ? null : { ...balance, error: balance.error ?? balanceState.error },
     rate: {

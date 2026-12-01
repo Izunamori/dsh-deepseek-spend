@@ -33,6 +33,8 @@ window.__ModuleLoader__.load({
       'badge.chat': 'This chat',
       'badge.allChat': 'All This chat',
       'badge.allChats': 'All chats',
+      'badge.project': 'Project',
+      'badge.projectTotal': 'All time',
       'badge.today': 'Today',
       'badge.week': '7 days',
       'badge.month': '30 days',
@@ -72,6 +74,8 @@ window.__ModuleLoader__.load({
       'badge.chat': 'Этот чат',
       'badge.allChat': 'Весь этот чат',
       'badge.allChats': 'Все чаты',
+      'badge.project': 'Проект',
+      'badge.projectTotal': 'За всё время',
       'badge.today': 'Сегодня',
       'badge.week': 'Неделя',
       'badge.month': 'Месяц',
@@ -128,8 +132,13 @@ window.__ModuleLoader__.load({
     function formatCount(value) {
       const amount = Number(value)
       if (!Number.isFinite(amount)) return '—'
-      if (amount >= 1000000) return `${trimDecimal((amount / 1000000).toFixed(2))} млн`
-      if (amount >= 1000) return `${trimDecimal((amount / 1000).toFixed(1))} тыс.`
+      // Short suffixes keep the token column narrow: `10m` reads as ten million.
+      if (amount >= 1000000) return `${trimDecimal((amount / 1000000).toFixed(2))}m`
+      if (amount >= 1000) {
+        // A thousand-scaled value must never print as `1000k`.
+        if (amount >= 999950) return `${trimDecimal((amount / 1000000).toFixed(2))}m`
+        return `${trimDecimal((amount / 1000).toFixed(1))}k`
+      }
       return String(Math.round(amount))
     }
 
@@ -427,7 +436,8 @@ window.__ModuleLoader__.load({
     // Anchored popup geometry
     // -----------------------------------------------------------------------
     const POPUP_WIDTH = 330
-    const POPUP_ESTIMATED_HEIGHT = 250
+    // Head + chat block + project block + period section + balance + footer.
+    const POPUP_ESTIMATED_HEIGHT = 288
     const PEAK_POPUP_WIDTH = 302
     const PEAK_POPUP_ESTIMATED_HEIGHT = 190
 
@@ -527,6 +537,17 @@ window.__ModuleLoader__.load({
       if (sessionRow.subagents !== null) {
         children.push(DataRow(t('badge.chat'), sessionRow.ownMoney, sessionRow.ownTokens))
         children.push(DataRow(t('badge.subagents'), formatRub(sessionRow.subagents.rub), formatTokens(sessionRow.subagents.tokens, t)))
+      }
+
+      // The project block sits between the chat and the whole-corpus periods:
+      // it is an all-time total for the working directory the chat was started
+      // in, so it never depends on the 30-day window.
+      const project = data && data.project
+      if (project && project.cwd) {
+        children.push(
+          h('div', { className: 'dsx-section', key: 'project-section' }, `${t('badge.project')} · ${project.name}`),
+        )
+        children.push(DataRow(t('badge.projectTotal'), formatRub(project.rub), project.tokens ? formatTokens(project.tokens.total, t) : ''))
       }
 
       children.push(h('div', { className: 'dsx-section', key: 'section' }, t('badge.allChats')))
