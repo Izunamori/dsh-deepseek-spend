@@ -561,6 +561,25 @@ function aggregatePeriods(now, liveSessionId, liveFold) {
 }
 
 /**
+ * All-time spend of every locally recorded Session, with no window and no
+ * project filter — the whole corpus the popup scans. The live Session replaces
+ * its corpus copy so a chat that is still running is counted exactly once.
+ */
+function aggregateAllChats(liveSessionId, liveFold) {
+  const totals = { ...emptyBucket(), sessions: 0 }
+  for (const [id, entry] of corpus.sessions) {
+    if (id === liveSessionId) continue
+    addBucket(totals, entry.fold)
+    totals.sessions += 1
+  }
+  if (liveFold !== undefined) {
+    addBucket(totals, liveFold)
+    totals.sessions += 1
+  }
+  return totals
+}
+
+/**
  * All-time spend of every locally recorded Session that belongs to one project
  * (the `cwd` in its header), subagent Sessions and teammate Sessions included
  * because they record the same working directory. The live Session replaces its
@@ -605,6 +624,36 @@ function sessionPayload(fold) {
     usd: fold.usd,
     responses: fold.responses,
     tokens: { ...fold.tokens },
+  }
+}
+
+/**
+ * Rebase every ruble of one response on the rate pinned by `summaryPayload`.
+ * `usd` is the source of truth, so a rate refresh that lands between two awaits
+ * cannot make two rows of the same card use two rates — otherwise the 30-day
+ * row and the all-time row (or the project row) would silently disagree.
+ */
+function pinRate(payload, rate) {
+  const apply = (part) => {
+    if (part === null || part === undefined || typeof part !== 'object') return
+    if (Number.isFinite(part.usd)) part.rub = part.usd * rate
+  }
+  apply(payload.session)
+  apply(payload.sessionTotal)
+  apply(payload.sessionTotal && payload.sessionTotal.own)
+  apply(payload.subagents)
+  if (payload.subagents !== null && payload.subagents !== undefined && Array.isArray(payload.subagents.sessions)) {
+    for (const row of payload.subagents.sessions) apply(row)
+  }
+  apply(payload.project)
+  apply(payload.allTime)
+  if (payload.periods !== null && payload.periods !== undefined) {
+    apply(payload.periods.day)
+    apply(payload.periods.week)
+    apply(payload.periods.month)
+  }
+  if (payload.sessionTotal !== null && payload.sessionTotal !== undefined) {
+    payload.sessionTotal.subagentRub = (payload.subagents === null || payload.subagents === undefined ? 0 : payload.subagents.usd) * rate
   }
 }
 
@@ -794,6 +843,9 @@ async function resolveSession(rctx, sessionId) {
 async function summaryPayload(rctx, sessionId) {
   const now = Date.now()
   const since = windowStart(now)
+  // Pin the USD->RUB rate for the whole response: the awaits below can let the
+  // background rate refresh land, and no card may mix two rates.
+  const rate = rateState.usdRub
   let sessionFold
   let sessionError = null
   let sessionCwd
@@ -837,6 +889,7 @@ async function summaryPayload(rctx, sessionId) {
     }
   }
   let periods = null
+  let allTotals = null
   let project = null
   let corpusError = null
   try {
@@ -844,6 +897,8 @@ async function summaryPayload(rctx, sessionId) {
     // The canonical id picks the corpus spelling, so a bare id still replaces
     // its own corpus copy instead of being counted twice.
     periods = aggregatePeriods(now, canonicalId, sessionFold)
+    // The same corpus without a window: everything ever recorded locally.
+    allTotals = aggregateAllChats(canonicalId, sessionFold)
     // A live Session always carries a header, but the stored copy is the more
     // trustworthy source for `cwd`; fall back to it when the live one is bare.
     let projectCwd = sessionCwd
@@ -852,13 +907,7 @@ async function summaryPayload(rctx, sessionId) {
       projectCwd = stored === undefined ? undefined : stored.cwd
     }
     if (projectCwd !== undefined) {
-      const totals = aggregateProject(projectCwd, canonicalId, sessionFold)
-      project = {
-        cwd: projectCwd,
-        name: projectName(projectCwd),
-        sessions: totals.sessions,
-        ...bucketPayload(totals),
-      }
+      project = { cwd: projectCwd, name: projectName(projectCwd), totals: aggregateProject(projectCwd, canonicalId, sessionFold) }
     }
   } catch (error) {
     corpusError = error instanceof Error ? error.message : String(error)
@@ -869,7 +918,7 @@ async function summaryPayload(rctx, sessionId) {
   } catch (error) {
     balanceState.error = error instanceof Error ? error.message : String(error)
   }
-  return {
+  const payload = {
     ok: true,
     sessionId: canonicalId === '' ? null : canonicalId,
     session: sessionFold === undefined ? null : sessionPayload(sessionFold),
@@ -881,11 +930,15 @@ async function summaryPayload(rctx, sessionId) {
       periods === null
         ? null
         : { day: bucketPayload(periods.day), week: bucketPayload(periods.week), month: bucketPayload(periods.month) },
-    project,
+    allTime: allTotals === null ? null : { sessions: allTotals.sessions, ...bucketPayload(allTotals) },
+    project:
+      project === null
+        ? null
+        : { cwd: project.cwd, name: project.name, sessions: project.totals.sessions, ...bucketPayload(project.totals) },
     corpusError,
     balance: balance === null ? null : { ...balance, error: balance.error ?? balanceState.error },
     rate: {
-      usdRub: rateState.usdRub,
+      usdRub: rate,
       cnyRub: rateState.cnyRub,
       source: rateState.source,
       date: rateState.date,
@@ -897,6 +950,8 @@ async function summaryPayload(rctx, sessionId) {
     scanAgeMs: corpus.at === 0 ? null : Math.max(0, now - corpus.at),
     generatedAt: now,
   }
+  pinRate(payload, rate)
+  return payload
 }
 
 // ---------------------------------------------------------------------------

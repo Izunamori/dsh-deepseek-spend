@@ -35,6 +35,7 @@ window.__ModuleLoader__.load({
       'badge.allChats': 'All chats',
       'badge.project': 'Project',
       'badge.projectTotal': 'All time',
+      'badge.allTime': 'All time',
       'badge.today': 'Today',
       'badge.week': '7 days',
       'badge.month': '30 days',
@@ -76,6 +77,7 @@ window.__ModuleLoader__.load({
       'badge.allChats': 'Все чаты',
       'badge.project': 'Проект',
       'badge.projectTotal': 'За всё время',
+      'badge.allTime': 'За всё время',
       'badge.today': 'Сегодня',
       'badge.week': 'Неделя',
       'badge.month': 'Месяц',
@@ -436,8 +438,8 @@ window.__ModuleLoader__.load({
     // Anchored popup geometry
     // -----------------------------------------------------------------------
     const POPUP_WIDTH = 330
-    // Head + chat block + project block + period section + balance + footer.
-    const POPUP_ESTIMATED_HEIGHT = 288
+    // Head + chat block + project block + period section + all-time row + balance + footer.
+    const POPUP_ESTIMATED_HEIGHT = 308
     const PEAK_POPUP_WIDTH = 302
     const PEAK_POPUP_ESTIMATED_HEIGHT = 190
 
@@ -556,6 +558,14 @@ window.__ModuleLoader__.load({
         children.push(DataRow(t('badge.loading'), '—', ''))
       } else {
         for (const row of rows) children.push(row)
+      }
+      // The 30-day window is followed by the all-time total of the same corpus:
+      // every chat ever recorded locally, not just this project.
+      const allTime = data && data.allTime
+      if (allTime) {
+        children.push(
+          DataRow(t('badge.allTime'), formatRub(allTime.rub), allTime.tokens ? formatTokens(allTime.tokens.total, t) : ''),
+        )
       }
       if (data !== null) children.push(balanceRow(data, t))
 

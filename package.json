@@ -1,8 +1,8 @@
 {
   "name": "@local/deepseek-spend",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
-  "description": "Shows DeepSeek API spend in rubles: the whole chat (subagents included), an all-time total for the current project folder, a peak/off-peak indicator, one Summary row per finished answer, per-step rows inside the process fold, and day/week/month totals.",
+  "description": "Shows DeepSeek API spend in rubles: the whole chat (subagents included), an all-time total for the current project folder, an all-time total across every local chat, a peak/off-peak indicator, one Summary row per finished answer, per-step rows inside the process fold, and day/week/month totals.",
   "type": "module",
   "exports": {
     ".": "./index.js",
